@@ -1,0 +1,201 @@
+📑 Product Requirements Document (PRD)
+Online Exam Management System (MVP)
+
+1. 🎯 Objective
+Build a production-ready Online Exam Management MVP within 12 hours that can handle 100+ students concurrently, with:
+Secure student login (no self-registration).
+Exam creation & assignment by admins.
+Question shuffling (per student).
+Real-time monitoring dashboard.
+Auto-grading for MCQs.
+Result generation & export.
+System must be modular, scalable, and cloud-deployable with free-tier services.
+
+2. 👥 User Roles & Permissions
+Super Admin
+Full system control: manage users, roles, exams, monitoring.
+Configure infrastructure (DB, storage, scaling).
+Teacher / Moderator
+Create/manage exams.
+Upload question bank (CSV/Excel).
+Assign exams to students.
+View results & export.
+Proctor
+Live monitoring dashboard.
+Flag suspicious activity.
+Student
+Secure login (credentials provided by admin).
+Take assigned exams.
+Auto-saved answers.
+See results (if enabled).
+
+3. 🏗 Infrastructure Plan
+Frontend: React (Next.js), hosted on Vercel.
+Backend API: Node.js + Express, hosted on Render/Heroku (free tier).
+Database: PostgreSQL (Supabase/Neon free tier).
+Cache/Realtime: Redis (Upstash free tier).
+File Storage: Supabase Storage or AWS S3 (free tier).
+Monitoring & Logs: Logtail / Railway basic logs.
+CI/CD: GitHub → Vercel/Render auto-deploy.
+
+4. 📊 Database Schema (Normalized)
+Users (
+  id UUID PK,
+  name TEXT,
+  email TEXT UNIQUE,
+  studentId TEXT UNIQUE,
+  role ENUM('SUPER_ADMIN','TEACHER','PROCTOR','STUDENT'),
+  passwordHash TEXT,
+  createdAt TIMESTAMP,
+  updatedAt TIMESTAMP
+)
+
+Exams (
+  id UUID PK,
+  title TEXT,
+  description TEXT,
+  duration INT, -- minutes
+  config JSONB, -- attempts, shuffle, negative marking
+  createdBy UUID FK -> Users(id),
+  createdAt TIMESTAMP
+)
+
+Questions (
+  id UUID PK,
+  examId UUID FK -> Exams(id),
+  text TEXT,
+  type ENUM('MCQ','MULTI_SELECT','TRUE_FALSE','NUMERIC'),
+  options JSONB,
+  correctAnswer JSONB,
+  metadata JSONB,
+  createdAt TIMESTAMP
+)
+
+ExamSessions (
+  id UUID PK,
+  examId UUID FK -> Exams(id),
+  userId UUID FK -> Users(id),
+  status ENUM('NOT_STARTED','IN_PROGRESS','COMPLETED'),
+  startTime TIMESTAMP,
+  endTime TIMESTAMP,
+  score INT
+)
+
+Answers (
+  id UUID PK,
+  sessionId UUID FK -> ExamSessions(id),
+  questionId UUID FK -> Questions(id),
+  answer JSONB,
+  isCorrect BOOLEAN,
+  createdAt TIMESTAMP
+)
+
+ActivityLogs (
+  id UUID PK,
+  userId UUID FK -> Users(id),
+  examId UUID FK -> Exams(id),
+  eventType TEXT,
+  details JSONB,
+  timestamp TIMESTAMP
+)
+
+5. 🌐 API Endpoints
+Auth
+POST /api/auth/login → Student/Admin login.
+POST /api/auth/logout
+GET /api/auth/me → Profile info.
+User Management
+POST /api/users/bulk → Upload CSV to create student accounts.
+GET /api/users → List users.
+PUT /api/users/:id → Update user.
+DELETE /api/users/:id → Remove user.
+Exams
+POST /api/exams → Create exam.
+GET /api/exams → List exams.
+PUT /api/exams/:id → Update exam.
+DELETE /api/exams/:id → Delete exam.
+POST /api/exams/:id/assign → Assign to students.
+Questions
+POST /api/questions/bulk → Import CSV/Excel.
+GET /api/questions/:examId → List exam questions.
+POST /api/questions → Add question.
+DELETE /api/questions/:id
+Exam Sessions
+POST /api/sessions/start
+POST /api/sessions/submit-answer
+POST /api/sessions/submit
+GET /api/sessions/:id → Review answers.
+Monitoring
+GET /api/monitoring/live → List active students.
+GET /api/monitoring/events → Activity logs.
+POST /api/monitoring/flag/:sessionId
+Results
+GET /api/results/:examId → View all results.
+GET /api/results/export/:examId → CSV/PDF export.
+
+6. 📱 Frontend Sitemap & Routes
+Public
+/login
+Student
+/dashboard → List assigned exams.
+/exam/:id → Exam interface (with timer, shuffle).
+/exam/:id/result → Results (if enabled).
+Admin / Teacher
+/admin/dashboard
+/admin/users → Manage students.
+/admin/exams → Manage exams.
+/admin/exams/:id/questions → Manage questions.
+/admin/results/:id → View results.
+Proctor
+/proctor/dashboard → Live monitoring.
+/proctor/session/:id → Flag student activity.
+
+7. 🔄 User Flows
+Student Exam Flow
+Login with credentials.
+See dashboard with assigned exams.
+Start exam → questions/options shuffled.
+Answers auto-save every 10s.
+Timer server-authoritative.
+Submit → Auto-score (MCQ/TF).
+Admin Flow
+Login → Dashboard.
+Bulk import students.
+Create exam → Configure duration, rules.
+Upload question bank via CSV.
+Assign exam to students.
+Monitor exam progress.
+Export results.
+Proctor Flow
+Login → Monitoring dashboard.
+See list of active students (status, last activity).
+View flagged events (tab switch, inactivity).
+Flag suspicious users.
+
+8. 🔐 Security
+JWT Auth (access + refresh tokens).
+Bcrypt/Argon2 password hashing.
+Rate limiting on login.
+HTTPS/TLS with Vercel/Render certs.
+CORS restrictions.
+
+9. 📈 Scalability & Monitoring
+Redis Pub/Sub for scaling Socket.io.
+Logs stored in Logtail or Supabase logs.
+Health check endpoints (/health).
+Basic Prometheus/Grafana setup (optional).
+
+10. 🚀 Development & Deployment Plan
+Tech Stack
+Frontend: Next.js (React, Tailwind, Axios).
+Backend: Express.js + TypeScript.
+Database: PostgreSQL (Supabase/Neon).
+Cache: Redis (Upstash).
+Storage: Supabase Storage.
+Deployment
+Frontend: Vercel.
+Backend: Render.
+Database: Supabase.
+Cache: Upstash.
+
+
